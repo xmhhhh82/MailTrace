@@ -1,0 +1,83 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="邮迹  ·  MailTrace" Width="1040" Height="734" MinWidth="860" MinHeight="610" Background="#F5F7FA" FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#162D42" WindowStartupLocation="CenterScreen">
+<Window.Resources>
+<Style TargetType="Button">
+ <Setter Property="Background" Value="#E3EDF3"/><Setter Property="Foreground" Value="#203C51"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="17,10"/><Setter Property="Cursor" Value="Hand"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".84"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style x:Key="go" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#00796C"/><Setter Property="Foreground" Value="White"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+<Style x:Key="nav" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#DEEEF6"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Margin" Value="0,3"/><Setter Property="Padding" Value="16,13"/></Style>
+<Style TargetType="TextBox"><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Padding" Value="10,8"/><Setter Property="BorderBrush" Value="#D4DFE6"/><Setter Property="FontSize" Value="15"/><Setter Property="SelectionBrush" Value="#159382"/></Style>
+<Style TargetType="PasswordBox"><Setter Property="Padding" Value="10,8"/><Setter Property="BorderBrush" Value="#D4DFE6"/></Style>
+<Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+<Style x:Key="hint" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="Foreground" Value="#536C7F"/><Setter Property="LineHeight" Value="23"/><Setter Property="FontSize" Value="13"/></Style>
+<Style x:Key="title" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="19"/><Setter Property="Margin" Value="0,0,0,12"/></Style>
+<Style TargetType="CheckBox"><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Margin" Value="0,8"/></Style>
+</Window.Resources>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="195"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Background="#112D42" Padding="16,29,16,22">
+<DockPanel>
+<StackPanel DockPanel.Dock="Top">
+<StackPanel Orientation="Horizontal" Margin="10,0,0,31"><Border CornerRadius="10" Background="#5FE1BE" Width="38" Height="38"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE715;" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#113A44" FontSize="23"/></Border><TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="White" FontSize="21" FontWeight="Bold">邮迹</TextBlock></StackPanel>
+<Button Name="nWrite" Style="{StaticResource nav}">＋　写邮件</Button>
+<Button Name="nInbox" Style="{StaticResource nav}">▤　收件箱</Button>
+<Button Name="nSent" Style="{StaticResource nav}">◎　发件记录</Button>
+<Border Height="1" Background="#335065" Margin="9,18"/>
+<Button Name="nAccount" Style="{StaticResource nav}">◇　邮箱登录</Button>
+<Button Name="nRelay" Style="{StaticResource nav}">◷　打开提醒</Button>
+</StackPanel>
+<StackPanel DockPanel.Dock="Bottom" Margin="8,0"><TextBlock Name="link" Foreground="#7EE4CB" FontSize="13">提醒未连接</TextBlock><TextBlock Name="who" Margin="0,8,0,0" Foreground="#B4C9D6" FontSize="12">尚未登录</TextBlock></StackPanel>
+<Grid/>
+</DockPanel></Border>
+<DockPanel Grid.Column="1" Margin="28,24,28,18">
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,20"><Button DockPanel.Dock="Right" Name="test" Padding="14,8">测试桌面通知</Button><TextBlock Name="header" FontSize="25" FontWeight="SemiBold"/></DockPanel>
+<TextBlock DockPanel.Dock="Bottom" Name="status" Style="{StaticResource hint}" Margin="2,11,0,0" Text="仅在本机输入邮箱凭据。"/>
+<Border Background="White" CornerRadius="12" BorderBrush="#DFE7EE" BorderThickness="1" Padding="23">
+<Grid Name="pages">
+<ScrollViewer Name="Account" VerticalScrollBarVisibility="Auto">
+<StackPanel MaxWidth="534" Margin="6,12">
+<TextBlock Style="{StaticResource title}">连接华中农业大学邮箱</TextBlock>
+<TextBlock Style="{StaticResource hint}">输入完整邮箱地址，自动匹配学校服务器。登录时只验证收发信连接，不会发送测试邮件。</TextBlock>
+<TextBlock Margin="0,23,0,7">邮箱地址</TextBlock><TextBox Name="address" MaxLength="254"/>
+<TextBlock Name="domain" Style="{StaticResource hint}" Margin="0,5,0,16">@webmail.hzau.edu.cn  学生　 /　 @mail.hzau.edu.cn  教工</TextBlock>
+<TextBlock Margin="0,0,0,7">客户端密码</TextBlock><PasswordBox Name="password"/>
+<TextBlock Style="{StaticResource hint}" Margin="0,7,0,8">如已设置客户端独立密码，请使用该密码。密码只在本次登录期间使用。</TextBlock>
+<StackPanel Orientation="Horizontal" Margin="0,12,0,23"><Button Name="login" Style="{StaticResource go}">登录邮箱</Button><Button Name="logout" Margin="10,0,0,0">退出账号</Button></StackPanel>
+<Border Padding="16" CornerRadius="7" Background="#EFF8F6"><StackPanel><TextBlock Foreground="#006F63" FontWeight="SemiBold" Margin="0,0,0,5">想在邮件可能打开时收到提醒？</TextBlock><TextBlock Style="{StaticResource hint}">先到左侧「打开提醒」连接服务，再写信。收件人无需回复已读回执。图片预加载可能造成误报，屏蔽图片可能导致漏报。</TextBlock></StackPanel></Border>
+</StackPanel></ScrollViewer>
+<DockPanel Name="Write" Visibility="Collapsed">
+<StackPanel DockPanel.Dock="Top">
+<DockPanel Margin="0,0,0,10"><TextBlock Width="73" VerticalAlignment="Center">收件人</TextBlock><TextBox Name="recipient" MaxLength="254"/></DockPanel>
+<DockPanel Margin="0,0,0,12"><TextBlock Width="73" VerticalAlignment="Center">主　题</TextBlock><TextBox Name="subject" MaxLength="300"/></DockPanel>
+<DockPanel Margin="0,0,0,10"><Button Name="attach" Padding="12,6">添加附件</Button><Button Name="clearFiles" DockPanel.Dock="Right" Padding="10,6">清空附件</Button><TextBlock Name="files" VerticalAlignment="Center" Margin="10,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Style="{StaticResource hint}">未添加附件</TextBlock></DockPanel>
+</StackPanel>
+<DockPanel DockPanel.Dock="Bottom" Margin="0,13,0,0"><Button Name="send" DockPanel.Dock="Right" Style="{StaticResource go}" Padding="28,8" VerticalAlignment="Center">发送</Button><StackPanel><CheckBox Name="track" IsChecked="True">首次加载邮件图片时提醒我</CheckBox><TextBlock Name="tip" Style="{StaticResource hint}"/></StackPanel></DockPanel>
+<TextBox Name="body" Padding="13" VerticalContentAlignment="Top" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" MaxLength="150000"/>
+</DockPanel>
+<DockPanel Name="Sent" Visibility="Collapsed">
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,14"><Button Name="sync" DockPanel.Dock="Right">刷新状态</Button><TextBlock VerticalAlignment="Center" Style="{StaticResource hint}">本机发出的邮件　·　图片加载不代表本人已读</TextBlock></DockPanel>
+<TextBlock Name="info" DockPanel.Dock="Bottom" Margin="0,12,0,0" Style="{StaticResource hint}"/>
+<Grid><ListBox Name="history" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"/><TextBlock Name="empty" HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource hint}">尚无发件记录</TextBlock></Grid>
+</DockPanel>
+<DockPanel Name="Inbox" Visibility="Collapsed">
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,10"><Button Name="refresh" DockPanel.Dock="Right">刷新收件箱</Button><TextBlock Style="{StaticResource hint}" VerticalAlignment="Center">最近 25 封　·　只读预览，不加载远程图片</TextBlock></DockPanel>
+<Grid><Grid.RowDefinitions><RowDefinition Height="2*"/><RowDefinition Height="3*"/></Grid.RowDefinitions>
+<ListBox Name="letters" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"/>
+<TextBox Name="preview" Grid.Row="1" Margin="0,12,0,0" VerticalContentAlignment="Top" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" IsReadOnly="True">选择邮件查看正文</TextBox></Grid>
+</DockPanel>
+<ScrollViewer Name="Relay" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+<StackPanel Margin="4,2,10,2">
+<TextBlock Style="{StaticResource title}">只在这台电脑上通知我</TextBlock>
+<TextBlock Style="{StaticResource hint}">启用后，邮件会包含一张远程图片。软件不请求已读回执，收件方仍可能提示外部图片。仅用于已获许可的通信。首次加载时弹窗，记录时间，不记录 IP、位置或设备。</TextBlock>
+<Border CornerRadius="8" Background="#EFF8F6" Padding="16" Margin="0,17,0,20"><StackPanel>
+<TextBlock FontWeight="SemiBold" Foreground="#006F63" FontSize="16">临时连接　·　适合试用</TextBlock>
+<TextBlock Style="{StaticResource hint}" Margin="0,6,0,10">通过 Cloudflare 临时公开本机的图片接口。请保持联网并最小化窗口。退出或更换连接后，已发邮件中的临时地址将失效。</TextBlock>
+<StackPanel Orientation="Horizontal"><Button Name="start" Style="{StaticResource go}">开启临时连接</Button><Button Name="stop" Margin="10,0,0,0">断开连接</Button></StackPanel>
+<TextBlock Name="net" Style="{StaticResource hint}" Margin="0,9,0,0"/>
+</StackPanel></Border>
+<TextBlock FontSize="16" FontWeight="SemiBold">固定连接　·　需自有 Cloudflare Worker</TextBlock>
+<TextBlock Style="{StaticResource hint}" Margin="0,5,0,8">服务端保留首次加载时间 30 天。客户端每分钟检查，重新启动时补查。部署步骤见 D 盘使用说明。</TextBlock>
+<TextBlock Margin="0,2,0,5">服务地址（https://）</TextBlock><TextBox Name="url"/>
+<TextBlock Margin="0,10,0,5">服务密钥（与邮箱密码无关）</TextBlock><PasswordBox Name="key"/>
+<StackPanel Orientation="Horizontal" Margin="0,12,0,4"><Button Name="connect">验证并保存</Button><Button Name="forget" Margin="10,0,0,0">移除固定配置</Button></StackPanel>
+</StackPanel></ScrollViewer>
+</Grid></Border></DockPanel></Grid></Window>

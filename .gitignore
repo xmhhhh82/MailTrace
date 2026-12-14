@@ -1,0 +1,42 @@
+# Private account state, deployment credentials and local configuration
+/data/
+*.dat
+*.dat.new
+*.eml
+*.msg
+.env
+.env.*
+.dev.vars*
+.wrangler/
+*.pem
+*.key
+*.pfx
+*.p12
+*.sqlite*
+*.db
+*.db-*
+*.log
+
+# Build products and bundled executables
+/build/
+/tools/
+*.exe
+*.dll
+*.pdb
+*.nupkg
+*.zip
+*.part
+/bin/
+/obj/
+__pycache__/
+*.pyc
+node_modules/
+
+# Developer machine
+.idea/
+.vs/
+.vscode/
+*.user
+Thumbs.db
+Desktop.ini
+.DS_Store
