@@ -20,8 +20,8 @@ using MailKit.Security;
 using MimeKit;
 using Forms=System.Windows.Forms;
 
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.2.1.0")]
+[assembly: AssemblyFileVersion("0.2.1.0")]
 [assembly: AssemblyProduct("MailTrace")]
 class Boot {
  public static string Root=AppDomain.CurrentDomain.BaseDirectory;
@@ -141,6 +141,11 @@ class Client {
    }
   };
   if(data.Servers==null)data.Servers=new Dictionary<string,MailSettings>();
+  B("manualHelp").Click+=(s,e)=>ShowGuide(true);
+  B("backToAccount").Click+=(s,e)=>ShowGuide(false);
+  w.PreviewKeyDown+=(s,e)=>{
+   if(e.Key==System.Windows.Input.Key.Escape&&Get<Border>("manual").Visibility==Visibility.Visible){ShowGuide(false);e.Handled=true;}
+  };
   B("probe").Click+=(s,e)=>Probe();
   B("resetServer").Click+=(s,e)=>FillSettings(true);
   TBox("address").TextChanged+=(s,e)=>FillSettings(false);
@@ -184,10 +189,15 @@ class Client {
   if(e is IOException||e is System.Net.Sockets.SocketException)return "连接中断或文件无法访问，请检查网络和附件。";
   return e.GetType()==typeof(Exception)?e.Message:"操作失败（"+e.GetType().Name+"），请检查配置。";
  }
+ void ShowGuide(bool open){
+  Get<FrameworkElement>("sideBar").IsEnabled=Get<FrameworkElement>("workspace").IsEnabled=!open;
+  Get<Border>("manual").Visibility=open?Visibility.Visible:Visibility.Collapsed;
+  if(open)B("backToAccount").Focus();else B("manualHelp").Focus();
+ }
  void FillSettings(bool reset){
   var a=TBox("address").Text.Trim();string name;
   var m=MailSettings.Preset(a.Contains("@")?Domain(a):"",out name);
-  string label=name!=""?"自动配置  ·  "+name:"手动配置  ·  请填写学校提供的收发信服务器";
+  string label=name!=""?"自动配置  ·  "+name:"手动配置  ·  按校方说明填写两行，或点击右上角「其他学校怎么填？」";
   MailSettings saved;
   if(!reset&&data.Servers.TryGetValue(a,out saved)&&saved!=null){
    m=saved;label="已恢复此邮箱上次登录成功的配置";
@@ -224,7 +234,7 @@ class Client {
     OpenServer(c,m,smtp);
     return "TLS 连接成功";
    }
-  }catch(Exception ex){return Error(ex);}
+  }catch(Exception ex){return ex is IOException||ex is System.Net.Sockets.SocketException?"无法连接":Error(ex);}
  }
  async void Probe(){
   MailSettings m;
@@ -232,7 +242,8 @@ class Client {
   Busy(true,"正在检查两台服务器的加密连接，不会提交用户名或密码…");
   try{
    var messages=await Task.WhenAll(Task.Run(()=>TestConnection(m,true)),Task.Run(()=>TestConnection(m,false)));
-   Status("SMTP  "+messages[0]+"　 /　 IMAP  "+messages[1]);
+   bool ok=messages.All(x=>x=="TLS 连接成功");
+   Status(ok?"收发信加密连接均成功。请核对域名，再输入客户端密码登录。":"发信 SMTP  "+messages[0]+"　 /　 收信 IMAP  "+messages[1]+"　请检查失败行的域名、端口和加密方式。");
   }finally{Busy(false,null);}
  }
  static SmtpClient Smtp(MailSettings m,string a,string p){
@@ -430,7 +441,17 @@ class Client {
    bmp.Render(grid);var enc=new System.Windows.Media.Imaging.PngBitmapEncoder();enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
    using(var f=File.Create(@"build\test\"+page+".png"))enc.Save(f);
   }
-  notes.Add("PASS XAML page layout");
+  Page("Account");
+  TBox("address").Text="student@example.edu";
+  TBox("smtpHost").Text="smtp.example.edu";
+  ShowGuide(true);
+  grid.Measure(new Size(1020,690));grid.Arrange(new Rect(0,0,1020,690));grid.UpdateLayout();
+  var guide=new System.Windows.Media.Imaging.RenderTargetBitmap(1020,690,96,96,PixelFormats.Pbgra32);
+  guide.Render(grid);var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(guide));
+  using(var f=File.Create(@"build\test\Manual.png"))png.Save(f);
+  ShowGuide(false);
+  Require(TBox("smtpHost").Text=="smtp.example.edu"&&Get<Border>("manual").Visibility==Visibility.Collapsed&&Get<FrameworkElement>("workspace").IsEnabled,"manual guide state");
+  notes.Add("PASS XAML page layout and setup guide, draft retained");
   foreach(var s in new[]{"webmail.hzau.edu.cn","mail.hzau.edu.cn","pku.edu.cn","mail.ustc.edu.cn","ustc.edu.cn","zju.edu.cn"}){
    TBox("address").Text="student@"+s;
    var m=ReadSettings();

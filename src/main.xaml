@@ -13,8 +13,8 @@
 <Style x:Key="title" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="19"/><Setter Property="Margin" Value="0,0,0,12"/></Style>
 <Style TargetType="CheckBox"><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Margin" Value="0,8"/></Style>
 </Window.Resources>
-<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="195"/><ColumnDefinition/></Grid.ColumnDefinitions>
-<Border Background="#112D42" Padding="16,29,16,22">
+<Grid Name="layout"><Grid.ColumnDefinitions><ColumnDefinition Width="195"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Name="sideBar" Background="#112D42" Padding="16,29,16,22">
 <DockPanel>
 <StackPanel DockPanel.Dock="Top">
 <StackPanel Orientation="Horizontal" Margin="10,0,0,31"><Border CornerRadius="10" Background="#5FE1BE" Width="38" Height="38"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE715;" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#113A44" FontSize="23"/></Border><TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Foreground="White" FontSize="21" FontWeight="Bold">邮迹</TextBlock></StackPanel>
@@ -28,28 +28,28 @@
 <StackPanel DockPanel.Dock="Bottom" Margin="8,0"><Button Name="licenses" HorizontalAlignment="Left" Background="Transparent" Foreground="#A7C4D4" Padding="0,8" FontSize="12">第三方许可</Button><TextBlock Name="link" Foreground="#7EE4CB" FontSize="13">提醒未连接</TextBlock><TextBlock Name="who" Margin="0,8,0,0" Foreground="#B4C9D6" FontSize="12">尚未登录</TextBlock></StackPanel>
 <Grid/>
 </DockPanel></Border>
-<DockPanel Grid.Column="1" Margin="28,24,28,18">
+<DockPanel Name="workspace" Grid.Column="1" Margin="28,24,28,18">
 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20"><Button DockPanel.Dock="Right" Name="test" Padding="14,8">测试桌面通知</Button><TextBlock Name="header" FontSize="25" FontWeight="SemiBold"/></DockPanel>
 <TextBlock DockPanel.Dock="Bottom" Name="status" Style="{StaticResource hint}" Margin="2,11,0,0" Text="仅在本机输入邮箱凭据。"/>
 <Border Background="White" CornerRadius="12" BorderBrush="#DFE7EE" BorderThickness="1" Padding="23">
 <Grid Name="pages">
 <ScrollViewer Name="Account" VerticalScrollBarVisibility="Auto">
 <StackPanel MaxWidth="650" Margin="5,1,8,3">
-<DockPanel Margin="0,0,0,5"><TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#00796C" FontSize="13">MailTrace  ·  0.2.0</TextBlock><TextBlock FontSize="20" FontWeight="SemiBold">连接校园邮箱</TextBlock></DockPanel>
-<TextBlock Style="{StaticResource hint}">华中农大、北京大学、中国科大、浙江大学自动填入参数。其他学校请按校方说明填写。</TextBlock>
+<DockPanel Margin="0,0,0,5"><Button Name="manualHelp" DockPanel.Dock="Right" Background="#D9F3EB" Foreground="#00675C" Padding="14,8" FontWeight="SemiBold">其他学校怎么填？</Button><TextBlock FontSize="20" FontWeight="SemiBold">连接校园邮箱</TextBlock></DockPanel>
+<TextBlock Style="{StaticResource hint}">华中农大、北大、中科大、浙大可自动配置。其他学校请先查学校信息中心的「邮箱客户端设置」。</TextBlock>
 <TextBlock Margin="0,13,0,5">完整邮箱地址</TextBlock>
 <TextBox Name="address" MaxLength="254"/>
 <TextBlock Name="domain" Foreground="#007468" FontSize="13" Margin="0,6,0,11">输入邮箱地址后，将匹配学校或已保存的设置。</TextBlock>
 <Border Background="#F1F6F8" Padding="14,12" CornerRadius="8">
 <StackPanel Name="settings">
 <Grid>
-<Grid.ColumnDefinitions><ColumnDefinition Width="68"/><ColumnDefinition Width="*"/><ColumnDefinition Width="74"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+<Grid.ColumnDefinitions><ColumnDefinition Width="97"/><ColumnDefinition Width="*"/><ColumnDefinition Width="74"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
 <Grid.RowDefinitions><RowDefinition Height="23"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
 <TextBlock Grid.Column="1" Style="{StaticResource hint}">服务器域名</TextBlock>
 <TextBlock Grid.Column="2" Margin="7,0,0,0" Style="{StaticResource hint}">端口</TextBlock>
 <TextBlock Grid.Column="3" Margin="7,0,0,0" Style="{StaticResource hint}">加密方式</TextBlock>
-<TextBlock Grid.Row="1" VerticalAlignment="Center">SMTP</TextBlock>
-<TextBlock Grid.Row="2" VerticalAlignment="Center">IMAP</TextBlock>
+<TextBlock Grid.Row="1" VerticalAlignment="Center">发信 SMTP</TextBlock>
+<TextBlock Grid.Row="2" VerticalAlignment="Center">收信 IMAP</TextBlock>
 <TextBox Name="smtpHost" Grid.Row="1" Grid.Column="1" Margin="0,3" Padding="7,4" MaxLength="253" ToolTip="发信服务器，不带 https://"/>
 <TextBox Name="imapHost" Grid.Row="2" Grid.Column="1" Margin="0,3" Padding="7,4" MaxLength="253" ToolTip="收信服务器，不带 https://"/>
 <TextBox Name="smtpPort" Grid.Row="1" Grid.Column="2" Margin="7,3,0,3" Padding="6,4" MaxLength="5" Text="465"/>
@@ -57,7 +57,7 @@
 <ComboBox Name="smtpSecurity" Grid.Row="1" Grid.Column="3" Margin="7,3,0,3" Padding="7,5" VerticalContentAlignment="Center" SelectedIndex="0"><ComboBoxItem>SSL/TLS</ComboBoxItem><ComboBoxItem>STARTTLS</ComboBoxItem></ComboBox>
 <ComboBox Name="imapSecurity" Grid.Row="2" Grid.Column="3" Margin="7,3,0,3" Padding="7,5" VerticalContentAlignment="Center" SelectedIndex="0"><ComboBoxItem>SSL/TLS</ComboBoxItem><ComboBoxItem>STARTTLS</ComboBoxItem></ComboBox>
 </Grid>
-<DockPanel Margin="0,9,0,0"><Button Name="resetServer" DockPanel.Dock="Right" Padding="10,6" Margin="10,0,0,0">恢复预设</Button><Button Name="probe" DockPanel.Dock="Right" Padding="10,6" Margin="10,0,0,0" ToolTip="只检查 TLS，不提交账号或密码">测试连接</Button><TextBlock Style="{StaticResource hint}" VerticalAlignment="Center">仅连接可信的学校服务器。测试无需密码。</TextBlock></DockPanel>
+<DockPanel Margin="0,9,0,0"><Button Name="resetServer" DockPanel.Dock="Right" Padding="10,6" Margin="10,0,0,0">恢复预设</Button><Button Name="probe" DockPanel.Dock="Right" Padding="10,6" Margin="10,0,0,0" ToolTip="只检查 TLS，不提交账号或密码">测试连接</Button><TextBlock Style="{StaticResource hint}" VerticalAlignment="Center">端口以学校说明为准。测试无需密码。</TextBlock></DockPanel>
 </StackPanel></Border>
 <Grid Margin="0,15,0,5">
 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -104,4 +104,34 @@
 <TextBlock Margin="0,10,0,5">服务密钥（与邮箱密码无关）</TextBlock><PasswordBox Name="key"/>
 <StackPanel Orientation="Horizontal" Margin="0,12,0,4"><Button Name="connect">验证并保存</Button><Button Name="forget" Margin="10,0,0,0">移除固定配置</Button></StackPanel>
 </StackPanel></ScrollViewer>
-</Grid></Border></DockPanel></Grid></Window>
+</Grid></Border></DockPanel><Border Name="manual" Visibility="Collapsed" Background="#A6112D42" Grid.ColumnSpan="2">
+<Border Background="White" Margin="30,20" Padding="25,20" CornerRadius="12" MaxWidth="740" VerticalAlignment="Center">
+<DockPanel>
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+<Button DockPanel.Dock="Right" Name="backToAccount" Style="{StaticResource go}" Padding="16,8">返回填写</Button>
+<TextBlock FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center">其他学校怎么填？</TextBlock></DockPanel>
+<ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+<StackPanel Margin="0,0,10,0">
+<TextBlock Foreground="#00796C" FontWeight="SemiBold" FontSize="16">1　先查学校的客户端设置</TextBlock>
+<TextBlock Style="{StaticResource hint}" Margin="0,5,0,13">在学校信息中心官网搜索「邮箱 客户端配置 IMAP SMTP」，或进入网页版邮箱的「设置 → 客户端服务」。找不到时请咨询学校信息中心。先确认已开通 IMAP 和 SMTP。</TextBlock>
+<TextBlock Foreground="#00796C" FontWeight="SemiBold" FontSize="16">2　对照校方说明填写两行</TextBlock>
+<TextBlock Style="{StaticResource hint}" Margin="0,5,0,9">服务器只填域名，去掉 https://、路径和端口。网页登录网址、邮箱 @ 后面的部分都不能直接当作服务器。两行可以使用相同域名，也可能不同。</TextBlock>
+<Border Padding="13,10" Background="#F1F6F8" CornerRadius="6">
+<StackPanel>
+<TextBlock FontWeight="SemiBold">以下是虚构示例，请勿照抄</TextBlock>
+<Grid Margin="0,8,0,0">
+<Grid.ColumnDefinitions><ColumnDefinition Width="115"/><ColumnDefinition/><ColumnDefinition Width="75"/><ColumnDefinition Width="94"/></Grid.ColumnDefinitions>
+<Grid.RowDefinitions><RowDefinition Height="25"/><RowDefinition Height="25"/></Grid.RowDefinitions>
+<TextBlock>发信 SMTP</TextBlock><TextBlock Grid.Column="1">smtp.example.edu</TextBlock><TextBlock Grid.Column="2">465</TextBlock><TextBlock Grid.Column="3">SSL/TLS</TextBlock>
+<TextBlock Grid.Row="1">收信 IMAP</TextBlock><TextBlock Grid.Row="1" Grid.Column="1">imap.example.edu</TextBlock><TextBlock Grid.Row="1" Grid.Column="2">993</TextBlock><TextBlock Grid.Row="1" Grid.Column="3">SSL/TLS</TextBlock>
+</Grid>
+<TextBlock Style="{StaticResource hint}">如果学校写的是「587 + STARTTLS」，请同时改端口和加密方式。默认值仅供参考。不要填 POP3，也不要选择明文端口。</TextBlock>
+</StackPanel></Border>
+<TextBlock Foreground="#00796C" FontWeight="SemiBold" FontSize="16" Margin="0,14,0,0">3　先测试连接，再填写登录信息</TextBlock>
+<TextBlock Style="{StaticResource hint}" Margin="0,5,0,7">点击「测试连接」无需密码。两行都成功后，核对服务器再登录。登录名通常留空，学校要求学号或短用户名时才填。要求授权码时，请到网页版邮箱生成客户端专用密码或授权码，不要填短信验证码。</TextBlock>
+<Border Background="#EFF8F6" Padding="12,8" CornerRadius="6">
+<TextBlock Style="{StaticResource hint}">连接失败：检查对应行的域名、端口、加密方式及校园网要求。&#x0a;连接成功但登录失败：核对登录名、授权码和第三方客户端权限。仅支持 OAuth 网页授权的邮箱暂时无法登录。</TextBlock>
+</Border>
+</StackPanel>
+</ScrollViewer></DockPanel></Border></Border>
+</Grid></Window>
