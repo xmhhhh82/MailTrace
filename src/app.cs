@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.IO;
@@ -20,6 +20,9 @@ using MailKit.Security;
 using MimeKit;
 using Forms=System.Windows.Forms;
 
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyProduct("MailTrace")]
 class Boot {
  public static string Root=AppDomain.CurrentDomain.BaseDirectory;
  public static Stream Resource(string name){return Assembly.GetExecutingAssembly().GetManifestResourceStream(name);}
@@ -55,6 +58,7 @@ public class Item {
  public string From,To,Title,Id,Sent,Opened,Mode,Host;
 }
 public class Profile {
+ public Dictionary<string,MailSettings> Servers=new Dictionary<string,MailSettings>();
  public string Address="",Url="",Key="";
  public List<Item> Log=new List<Item>();
 }
@@ -63,6 +67,7 @@ class Client {
  string path,user="",pass="";
  bool busy,syncing,testing;
  Profile data=new Profile();
+ MailSettings active;
  List<string> files=new List<string>();
  Relay tunnel;
  string tempHost="";
@@ -76,7 +81,6 @@ class Client {
  TextBlock L(string n){return Get<TextBlock>(n);}
  bool Tracking{get{return Get<CheckBox>("track").IsChecked==true;}}
  static string Domain(string email){return email.Substring(email.LastIndexOf('@')+1).ToLowerInvariant();}
- static bool IsSchool(string s){return Regex.IsMatch(s,@"\A[A-Za-z0-9._+-]+@(?:webmail|mail)\.hzau\.edu\.cn\z",RegexOptions.IgnoreCase);}
  static string Now(){return DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");}
  static void Require(bool b,string message){if(!b)throw new Exception(message);}
  void Status(string s){L("status").Text=s;}
@@ -130,8 +134,16 @@ class Client {
   B("connect").Click+=(s,e)=>Connect();B("sync").Click+=(s,e)=>Sync(true);
   B("forget").Click+=(s,e)=>{if(MessageBox.Show(w,"移除本机保存的固定地址和密钥？旧邮件将停止同步。","确认",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
    data.Url=data.Key=TBox("url").Text=Get<PasswordBox>("key").Password="";Persist();Update();History();};
-  TBox("address").TextChanged+=(s,e)=>{
-   string a=TBox("address").Text.Trim();L("domain").Text=IsSchool(a)?Domain(a)+"　·　SMTP 465　 /　 IMAP 993　·　TLS":"@webmail.hzau.edu.cn  学生　 /　 @mail.hzau.edu.cn  教工";};
+  B("licenses").Click+=(s,e)=>{
+   using(var reader=new StreamReader(Boot.Resource("licenses.txt"))){
+    var box=new TextBox{Text=reader.ReadToEnd(),IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalContentAlignment=VerticalAlignment.Top,Padding=new Thickness(20)};
+    new Window{Owner=w,Title="MailTrace  ·  第三方许可",Width=740,Height=540,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=box}.ShowDialog();
+   }
+  };
+  if(data.Servers==null)data.Servers=new Dictionary<string,MailSettings>();
+  B("probe").Click+=(s,e)=>Probe();
+  B("resetServer").Click+=(s,e)=>FillSettings(true);
+  TBox("address").TextChanged+=(s,e)=>FillSettings(false);
   TBox("address").Text=data.Address;TBox("url").Text=data.Url;
   Get<PasswordBox>("key").Password=data.Key;
   w.Closing+=(s,e)=>{
@@ -160,7 +172,7 @@ class Client {
   B("start").IsEnabled=!busy&&tunnel==null;B("stop").IsEnabled=!busy&&tunnel!=null;
   B("login").IsEnabled=!busy&&user=="";B("logout").IsEnabled=!busy&&user!="";
   Get<FrameworkElement>("Write").IsEnabled=!busy;
-  TBox("address").IsEnabled=Get<PasswordBox>("password").IsEnabled=!busy&&user=="";
+  TBox("loginName").IsEnabled=Get<FrameworkElement>("settings").IsEnabled=TBox("address").IsEnabled=Get<PasswordBox>("password").IsEnabled=!busy&&user=="";
   TBox("url").IsEnabled=Get<PasswordBox>("key").IsEnabled=!busy;
  }
  void Busy(bool flag,string message){busy=flag;Update();if(message!=null)Status(message);}
@@ -172,28 +184,91 @@ class Client {
   if(e is IOException||e is System.Net.Sockets.SocketException)return "连接中断或文件无法访问，请检查网络和附件。";
   return e.GetType()==typeof(Exception)?e.Message:"操作失败（"+e.GetType().Name+"），请检查配置。";
  }
- static SmtpClient Smtp(string a,string p){
-  var c=new SmtpClient{Timeout=25000,LocalDomain="localhost"};
-  try{c.Connect(Domain(a),465,SecureSocketOptions.SslOnConnect);c.Authenticate(a,p);return c;}catch{c.Dispose();throw;}
+ void FillSettings(bool reset){
+  var a=TBox("address").Text.Trim();string name;
+  var m=MailSettings.Preset(a.Contains("@")?Domain(a):"",out name);
+  string label=name!=""?"自动配置  ·  "+name:"手动配置  ·  请填写学校提供的收发信服务器";
+  MailSettings saved;
+  if(!reset&&data.Servers.TryGetValue(a,out saved)&&saved!=null){
+   m=saved;label="已恢复此邮箱上次登录成功的配置";
+  }
+  if(a=="")label="输入邮箱地址后，将匹配学校或已保存的设置。";
+  L("domain").Text=label;
+  TBox("smtpHost").Text=m.SmtpHost;TBox("imapHost").Text=m.ImapHost;
+  TBox("smtpPort").Text=m.SmtpPort.ToString();TBox("imapPort").Text=m.ImapPort.ToString();
+  Get<ComboBox>("smtpSecurity").SelectedIndex=m.SmtpUpgrade?1:0;
+  Get<ComboBox>("imapSecurity").SelectedIndex=m.ImapUpgrade?1:0;
+  TBox("loginName").Text=m.Login;Get<PasswordBox>("password").Clear();
  }
- static ImapClient Imap(string a,string p){
-  var c=new ImapClient{Timeout=25000};
-  try{c.Connect(Domain(a),993,SecureSocketOptions.SslOnConnect);c.Authenticate(a,p);c.Inbox.Open(FolderAccess.ReadOnly);return c;}catch{c.Dispose();throw;}
+ MailSettings ReadSettings(){
+  int sp,ip;
+  int.TryParse(TBox("smtpPort").Text,out sp);int.TryParse(TBox("imapPort").Text,out ip);
+  var m=new MailSettings{
+   SmtpHost=TBox("smtpHost").Text.Trim().ToLowerInvariant(),
+   ImapHost=TBox("imapHost").Text.Trim().ToLowerInvariant(),
+   SmtpPort=sp,ImapPort=ip,Login=TBox("loginName").Text.Trim(),
+   SmtpUpgrade=Get<ComboBox>("smtpSecurity").SelectedIndex==1,
+   ImapUpgrade=Get<ComboBox>("imapSecurity").SelectedIndex==1
+  };
+  m.Check();return m;
+ }
+ static void OpenServer(IMailService c,MailSettings m,bool smtp){
+  m.Check();
+  c.Timeout=18000;
+  c.Connect(smtp?m.SmtpHost:m.ImapHost,smtp?m.SmtpPort:m.ImapPort,m.Security(smtp));
+  Require(c.IsSecure,"未建立安全连接，已停止。");
+ }
+ string TestConnection(MailSettings m,bool smtp){
+  try{
+   using(IMailService c=smtp?(IMailService)new SmtpClient{LocalDomain="localhost"}:new ImapClient()){
+    OpenServer(c,m,smtp);
+    return "TLS 连接成功";
+   }
+  }catch(Exception ex){return Error(ex);}
+ }
+ async void Probe(){
+  MailSettings m;
+  try{m=ReadSettings();}catch(Exception ex){Status(Error(ex));return;}
+  Busy(true,"正在检查两台服务器的加密连接，不会提交用户名或密码…");
+  try{
+   var messages=await Task.WhenAll(Task.Run(()=>TestConnection(m,true)),Task.Run(()=>TestConnection(m,false)));
+   Status("SMTP  "+messages[0]+"　 /　 IMAP  "+messages[1]);
+  }finally{Busy(false,null);}
+ }
+ static SmtpClient Smtp(MailSettings m,string a,string p){
+  var c=new SmtpClient{LocalDomain="localhost"};
+  try{OpenServer(c,m,true);c.Authenticate(m.AuthName(a),p);return c;}catch{c.Dispose();throw;}
+ }
+ static ImapClient Imap(MailSettings m,string a,string p){
+  var c=new ImapClient();
+  try{OpenServer(c,m,false);c.Authenticate(m.AuthName(a),p);c.Inbox.Open(FolderAccess.ReadOnly);return c;}catch{c.Dispose();throw;}
  }
  async void Login(){
-  string a=TBox("address").Text.Trim().ToLowerInvariant(),p=Get<PasswordBox>("password").Password;
-  if(!IsSchool(a)||string.IsNullOrWhiteSpace(p)){Status("请填写完整的华农邮箱和客户端密码。");return;}
-  Busy(true,"正在验证华农邮箱的加密连接…");
+  string a=TBox("address").Text.Trim(),p=Get<PasswordBox>("password").Password;
+  if(!MailSettings.ValidAddress(a)||string.IsNullOrWhiteSpace(p)){Status("请填写完整邮箱地址和客户端密码或授权码。");return;}
+  MailSettings m,previous;
+  try{m=ReadSettings();}catch(Exception ex){Status(Error(ex));return;}
+  string name;
+  var preset=MailSettings.Preset(Domain(a),out name);
+  bool known=data.Servers.TryGetValue(a,out previous)&&m.Same(previous);
+  if(!known&&!m.Same(preset)&&MessageBox.Show(w,"请与学校官方说明核对。登录时，以下服务器将收到此账号的登录凭据。\n\n"+m.Describe(true)+"\n"+m.Describe(false)+"\n\n登录名　"+m.AuthName(a),"确认自定义服务器",MessageBoxButton.OKCancel,MessageBoxImage.Information,MessageBoxResult.Cancel)!=MessageBoxResult.OK)return;
+  Busy(true,"正在验证发信服务器…");
   try{
-   await Task.Run(()=>{using(var c=Smtp(a,p))c.Disconnect(true);});
-   user=a;pass=p;data.Address=a;Get<PasswordBox>("password").Clear();Persist();
-   try{await Task.Run(()=>{using(var c=Imap(a,p))c.Disconnect(true);});Status("登录成功，收发信连接正常。");}
-   catch(Exception ex){Status("可发信，收件连接未通过。"+Error(ex));}
-   Page("Write");
-  }catch(Exception ex){Status(Error(ex));}finally{Busy(false,null);}
+   await Task.Run(()=>{using(var c=Smtp(m,a,p)){}});
+   active=m;user=a;pass=p;data.Address=a;Get<PasswordBox>("password").Clear();
+   Status("正在验证收信服务器…");
+   try{
+    await Task.Run(()=>{using(var c=Imap(m,a,p)){}});
+    data.Servers[a]=m;
+    Status("登录成功，收发信连接正常。");
+   }catch(Exception ex){Status("可发信，IMAP 未通过。"+Error(ex)+"  退出账号后可修改配置。");}
+   Persist();Page("Write");
+  }catch(Exception ex){Status("SMTP 登录失败。"+Error(ex));}finally{Busy(false,null);}
  }
+
+
  void Logout(){
-  user=pass="";selection++;inbox.Clear();Get<ListBox>("letters").Items.Clear();TBox("preview").Clear();
+  active=null;user=pass="";selection++;inbox.Clear();Get<ListBox>("letters").Items.Clear();TBox("preview").Clear();
   Get<PasswordBox>("password").Clear();ClearDraft();Update();
  }
  void Files(){L("files").Text=files.Count==0?"未添加附件":string.Join("、",files.Select(x=>Path.GetFileName(x)));L("files").ToolTip=L("files").Text;}
@@ -211,7 +286,7 @@ class Client {
   m.Body=b.ToMessageBody();return m;
  }
  async void Send(){
-  if(user==""){Page("Account");Status("请先登录华农邮箱。");return;}
+  if(user==""){Page("Account");Status("请先登录邮箱。");return;}
   string to=TBox("recipient").Text.Trim(),title=TBox("subject").Text.Trim(),body=TBox("body").Text;
   MailboxAddress box;
   if(!MailboxAddress.TryParse(to,out box)||box.Address!=to||!to.Contains("@")||to.Any(char.IsControl)){Status("请填写一个完整的收件邮箱地址。");return;}
@@ -226,7 +301,7 @@ class Client {
   try{
    if(mode=="fixed")await Task.Run(()=>Relay.Read(item.Host,key,new string[0]));
    using(var msg=await Task.Run(()=>Make(item,body,attachments,key))){
-    using(var smtp=await Task.Run(()=>Smtp(item.From,pass))){
+    using(var smtp=await Task.Run(()=>Smtp(active,item.From,pass))){
      Require(mode!="temp"||tempHost==item.Host,"临时连接中断，未发送。");
      pending=item;Status("正在提交邮件，请勿重复发送…");started=true;
      await Task.Run(()=>smtp.Send(msg));accepted=true;
@@ -253,7 +328,7 @@ class Client {
   if(user==""){Page("Account");Status("请先登录邮箱。");return;}
   Busy(true,"正在读取最近的邮件…");selection++;
   try{
-   var list=await Task.Run(()=>{using(var c=Imap(user,pass)){
+   var list=await Task.Run(()=>{using(var c=Imap(active,user,pass)){
     validity=c.Inbox.UidValidity;int n=c.Inbox.Count;
     if(n==0)return new List<IMessageSummary>();
     return c.Inbox.Fetch(Math.Max(0,n-25),n-1,new FetchRequest(MessageSummaryItems.UniqueId|MessageSummaryItems.Envelope|MessageSummaryItems.BodyStructure)).Reverse().ToList();
@@ -265,12 +340,12 @@ class Client {
  }
  async void Preview(){
   var row=Get<ListBox>("letters").SelectedItem as ListBoxItem;if(row==null)return;
-  int serial=++selection;var m=(IMessageSummary)row.Tag;string u=user,p=pass;uint v=validity;
+  int serial=++selection;var m=(IMessageSummary)row.Tag;var settings=active;string u=user,p=pass;uint v=validity;
   var t=TBox("preview");t.Text="正在读取…";
   try{
    var str=await Task.Run(()=>{
     var part=m.TextBody??m.HtmlBody;if(part==null||part.Octets>2000000)return "邮件没有可预览的正文或正文过大，请到网页邮箱查看。";
-    using(var c=Imap(u,p)){
+    using(var c=Imap(settings,u,p)){
      Require(v==c.Inbox.UidValidity,"邮箱已更新，请刷新。");
      using(var body=c.Inbox.GetBodyPart(m.UniqueId,part) as TextPart){
       if(body==null)return "无法预览";
@@ -348,7 +423,7 @@ class Client {
  public void Check(){
   var notes=new List<string>();
   foreach(var name in new[]{"Account","Relay","Write","Sent","Inbox","Account"}){Page(name);w.Measure(new Size(1040,710));w.Arrange(new Rect(0,0,1040,710));}
-  var grid=(Grid)w.Content;
+  var grid=(Grid)w.Content;grid.Background=w.Background;
   foreach(var page in new[]{"Account","Relay","Write","Sent","Inbox"}){
    Page(page);grid.Measure(new Size(1020,690));grid.Arrange(new Rect(0,0,1020,690));grid.UpdateLayout();
    var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(1020,690,96,96,PixelFormats.Pbgra32);
@@ -356,6 +431,39 @@ class Client {
    using(var f=File.Create(@"build\test\"+page+".png"))enc.Save(f);
   }
   notes.Add("PASS XAML page layout");
+  foreach(var s in new[]{"webmail.hzau.edu.cn","mail.hzau.edu.cn","pku.edu.cn","mail.ustc.edu.cn","ustc.edu.cn","zju.edu.cn"}){
+   TBox("address").Text="student@"+s;
+   var m=ReadSettings();
+   Require(m.SmtpPort==(s=="zju.edu.cn"?994:465)&&m.ImapPort==993&&!m.SmtpUpgrade&&!m.ImapUpgrade&&m.AuthName("abc")=="abc","preset "+s);
+  }
+  TBox("address").Text="demo@pku.edu.cn.example.org";
+  Require(TBox("smtpHost").Text==""&&TBox("imapHost").Text=="","must not reuse endpoints");
+  TBox("address").Text="demo@custom.example.org";
+  Require(MailSettings.ValidAddress(TBox("address").Text)&&!MailSettings.ValidAddress("demo@domain")&&!MailSettings.ValidAddress("broken"),"address");
+  TBox("smtpHost").Text="send.example.org";TBox("imapHost").Text="read.example.org";TBox("loginName").Text="student";
+  TBox("smtpPort").Text="587";TBox("imapPort").Text="143";
+  Get<ComboBox>("smtpSecurity").SelectedIndex=1;Get<ComboBox>("imapSecurity").SelectedIndex=1;
+  var custom=ReadSettings();
+  Require(custom.Security(true)==SecureSocketOptions.StartTls&&custom.Security(false)==SecureSocketOptions.StartTls&&custom.AuthName("abc")=="student","custom settings");
+  TBox("smtpPort").Text="65536";bool rejected=false;
+  try{ReadSettings();}catch{rejected=true;}Require(rejected,"port");
+  TBox("smtpPort").Text="465";TBox("imapHost").Text="https://wrong.example.org";rejected=false;
+  try{ReadSettings();}catch{rejected=true;}Require(rejected,"host");
+  data.Servers["demo@custom.example.org"]=custom;Save();data=Load();
+  TBox("address").Text="demo@pku.edu.cn";
+  Require(ReadSettings().SmtpHost=="smtp.pku.edu.cn"&&TBox("loginName").Text=="","account isolation");
+  TBox("address").Text="demo@custom.example.org";Require(ReadSettings().Same(custom),"saved settings");
+  Require(new JavaScriptSerializer().Deserialize<Profile>("{\"Address\":\"demo@example.org\"}").Servers!=null,"previous profile");
+  TBox("address").Clear();
+  notes.Add("PASS 6 preset domains, custom IMAP/SMTP, STARTTLS, validation, settings restore, old profiles");
+  if(Boot.Resource("cloudflared.gz")!=null){
+   var dir=Path.Combine(Boot.Root,@"build\test\bundle");
+   string exe=Relay.BundledTool(dir);Require(File.Exists(exe),"missing bundle");
+   notes.Add("PASS standalone helper extraction and SHA256");
+  }
+
+
+
   using(var c=new SmtpClient())using(var im=new ImapClient()){Require(c!=null&&im!=null,"mail");}
   var item=new Item{From="test@webmail.hzau.edu.cn",To="demo@example.org",Title="中文测试",Mode="temp",Id=Relay.Token(),Sent=Now(),Host="https://example.invalid"};
   var file=Path.Combine(Boot.Root,@"build\test\附件.txt");File.WriteAllText(file,"sample");
@@ -386,16 +494,10 @@ class Client {
   notes.Add("PASS normal mail, HMAC "+Relay.Sign(new string('a',32),new string('b',40)));
   File.WriteAllLines("build\\result.txt",notes);
   if(Environment.GetEnvironmentVariable("MAILTRACE_TLS_TEST")=="1"){
-   foreach(var host in new[]{"webmail.hzau.edu.cn","mail.hzau.edu.cn"}){
-    foreach(int port in new[]{465,993}){
-     try{
-      using(MailKit.IMailService srv=port==465?(MailKit.IMailService)new SmtpClient():new ImapClient()){
-       srv.Timeout=10000;
-       srv.Connect(host,port,SecureSocketOptions.SslOnConnect);
-       File.AppendAllText("build\\result.txt","TLS OK "+host+" "+port+" "+srv.IsSecure+"\n");
-       srv.Disconnect(true);
-      }
-     }catch(Exception ex){File.AppendAllText("build\\result.txt","TLS FAIL "+host+" "+port+" "+ex.ToString().Substring(0,Math.Min(ex.ToString().Length,460))+"\n");}
+   foreach(var domain in new[]{"webmail.hzau.edu.cn","mail.hzau.edu.cn","pku.edu.cn","mail.ustc.edu.cn","zju.edu.cn"}){
+    string school;var m=MailSettings.Preset(domain,out school);
+    foreach(bool smtp in new[]{true,false}){
+     File.AppendAllText("build\\result.txt",m.Describe(smtp)+"  "+TestConnection(m,smtp)+"\n");
     }
    }
   }

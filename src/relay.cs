@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text;
 using System.IO;
 using System.Threading;
@@ -77,10 +77,33 @@ sealed class Relay : IDisposable {
    }
   }catch{}finally{slots.Release();}
  }
+ const string CloudHash="d0e5ea55d46d0d28e5b55029f5a960b08751594634eb75e43652aeeb0082bcba";
+ static void ValidateTool(string path){
+  using(var sha=SHA256.Create())using(var f=File.OpenRead(path))
+   if(Hex(sha.ComputeHash(f))!=CloudHash)throw new Exception("临时连接组件校验失败，请使用完整、未经修改的官方组件。");
+ }
+ public static string BundledTool(string root){
+  var exe=Path.Combine(root,@"tools\cloudflared.exe");
+  if(!File.Exists(exe)){
+   using(var payload=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("cloudflared.gz")){
+    if(payload==null)throw new Exception("此构建缺少临时连接组件，请安装完整运行包。");
+    Directory.CreateDirectory(Path.GetDirectoryName(exe));
+    string tmp=exe+"."+Guid.NewGuid().ToString("N")+".tmp";
+    try{
+     using(var zip=new System.IO.Compression.GZipStream(payload,System.IO.Compression.CompressionMode.Decompress))
+     using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write))zip.CopyTo(f);
+     ValidateTool(tmp);
+     File.Move(tmp,exe);
+    }finally{if(File.Exists(tmp))File.Delete(tmp);}
+   }
+  }
+  ValidateTool(exe);
+  return exe;
+ }
  public void Open(string root){
-  string exe=Path.Combine(root,@"tools\cloudflared.exe");
-  using(var sha=SHA256.Create())using(var f=File.OpenRead(exe))
-   if(Hex(sha.ComputeHash(f))!="d0e5ea55d46d0d28e5b55029f5a960b08751594634eb75e43652aeeb0082bcba")throw new Exception("临时连接组件校验失败。");
+  string exe=BundledTool(root);
+
+
   Listen();
   var got=new TaskCompletionSource<string>(); bool limited=false;
   var psi=new ProcessStartInfo(exe,"tunnel --no-autoupdate --protocol http2 --metrics 127.0.0.1:0 --url "+Local){UseShellExecute=false,RedirectStandardError=true,RedirectStandardOutput=true,CreateNoWindow=true,WorkingDirectory=root};

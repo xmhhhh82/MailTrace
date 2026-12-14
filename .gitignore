@@ -21,6 +21,7 @@
 /build/
 /tools/
 *.exe
+!/downloads/MailTrace.exe
 *.dll
 *.pdb
 *.nupkg
